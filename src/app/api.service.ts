@@ -77,6 +77,7 @@ export class ApiService {
   deleteCredential = (platform: string) => this.http.delete(`${this.base}/api/credentials/${platform}`);
   runs = () => this.http.get<Run[]>(`${this.base}/api/runs`);
   trigger = () => this.http.post(`${this.base}/api/runs/trigger`, {});
+  stopRun = () => this.http.post<{ status: string }>(`${this.base}/api/runs/stop`, {});
   resume = () => this.http.get<ResumeStatus>(`${this.base}/api/resume`);
   uploadResumeFile = (file: File) => { const d = new FormData(); d.append('file', file); return this.http.post<ResumeStatus>(`${this.base}/api/resume/upload`, d); };
   addTexKeywords = (keywords: string[]) => this.http.post<ResumeStatus>(`${this.base}/api/resume/add-tex-keywords`, { keywords });

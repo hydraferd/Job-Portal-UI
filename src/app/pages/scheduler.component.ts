@@ -14,7 +14,10 @@ import { ApiService, Run } from '../api.service';
   <div class="page">
     <mat-card><mat-card-content class="row">
       <button mat-flat-button [disabled]="running()" (click)="trigger()">{{ running() ? 'Running…' : 'Run all companies now' }}</button>
-      <span class="muted">Discovery runs up to 5 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every hour, UTC); execution logs show only failed companies and their exact error message.</span>
+      @if (running()) {
+        <button mat-stroked-button color="warn" [disabled]="stopping()" (click)="stop()">{{ stopping() ? 'Stopping…' : 'Stop run' }}</button>
+      }
+      <span class="muted">Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 2 hours, UTC); execution logs show only failed companies and their exact error message.</span>
     </mat-card-content></mat-card>
     <mat-card><mat-card-header><mat-card-title>Execution history</mat-card-title></mat-card-header><mat-card-content class="scroll">
       <table mat-table [dataSource]="rows()" class="full">
@@ -44,6 +47,7 @@ import { ApiService, Run } from '../api.service';
 export class SchedulerComponent implements OnInit, OnDestroy {
   private api = inject(ApiService); private bar = inject(MatSnackBar);
   rows = signal<Run[]>([]);
+  stopping = signal(false);
   cols = ['started', 'trigger', 'status', 'companies', 'found', 'new', 'matched', 'dups', 'fail'];
   private timer?: ReturnType<typeof setInterval>;
   running = () => this.rows().some(r => r.status === 'RUNNING');
@@ -71,6 +75,20 @@ export class SchedulerComponent implements OnInit, OnDestroy {
     this.api.trigger().subscribe({
       next: () => { this.bar.open('Discovery started', undefined, { duration: 2000 }); setTimeout(() => this.load(), 800); },
       error: (err) => this.bar.open(err?.error?.error || 'Failed to start discovery', 'OK', { duration: 4000 })
+    });
+  }
+  stop() {
+    this.stopping.set(true);
+    this.api.stopRun().subscribe({
+      next: () => {
+        this.stopping.set(false);
+        this.bar.open('Stopping active run…', undefined, { duration: 2500 });
+        setTimeout(() => this.load(), 1000);
+      },
+      error: () => {
+        this.stopping.set(false);
+        this.bar.open('Failed to stop run', 'OK', { duration: 3000 });
+      }
     });
   }
 }

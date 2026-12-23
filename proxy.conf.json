@@ -1,7 +1,7 @@
 {
   "/api": {
-    "target": "https://job-portal-backend-poec.onrender.com",
-    "secure": true,
+    "target": "http://localhost:8080",
+    "secure": false,
     "changeOrigin": true
   }
 }
