@@ -1,0 +1,636 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── Design tokens: Light mode (default) ────────────────────────────── */
+:root {
+  --jp-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --jp-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --jp-bg: #f4f6fb;
+  --jp-bg-accent: radial-gradient(circle at top right, rgba(79, 70, 229, 0.06), transparent 42%),
+                  radial-gradient(circle at top left, rgba(14, 165, 233, 0.05), transparent 36%);
+  --jp-surface: #ffffff;
+  --jp-surface-subtle: #f8fafc;
+  --jp-surface-hover: #f1f5f9;
+  --jp-border: #e2e8f0;
+  --jp-border-strong: #cbd5e1;
+
+  --jp-text: #0f172a;
+  --jp-text-secondary: #334155;
+  --jp-muted: #64748b;
+
+  --jp-primary: #4f46e5;
+  --jp-primary-hover: #4338ca;
+  --jp-primary-text: #ffffff;
+  --jp-primary-soft: #e0e7ff;
+  --jp-primary-soft-text: #312e81;
+
+  --jp-link: #4338ca;
+  --jp-link-hover: #312e81;
+
+  --jp-log-bg: #f8fafc;
+  --jp-log-text: #1e293b;
+
+  --jp-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --jp-shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --jp-radius: 14px;
+  --jp-radius-sm: 10px;
+
+  color-scheme: light;
+}
+
+/* ── Design tokens: Dark mode (toggled via data-theme="dark") ───────── */
+:root[data-theme='dark'] {
+  --jp-bg: #0b1120;
+  --jp-bg-accent: radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 45%),
+                  radial-gradient(circle at top left, rgba(14, 165, 233, 0.09), transparent 38%);
+  --jp-surface: #111827;
+  --jp-surface-subtle: #162033;
+  --jp-surface-hover: #1e293b;
+  --jp-border: #2a394e;
+  --jp-border-strong: #3b4f6b;
+
+  --jp-text: #f8fafc;
+  --jp-text-secondary: #e2e8f0;
+  --jp-muted: #94a3b8;
+
+  --jp-primary: #6366f1;
+  --jp-primary-hover: #818cf8;
+  --jp-primary-text: #ffffff;
+  --jp-primary-soft: rgba(99, 102, 241, 0.28);
+  --jp-primary-soft-text: #e0e7ff;
+
+  --jp-link: #a5b4fc;
+  --jp-link-hover: #c7d2fe;
+
+  --jp-log-bg: #0f172a;
+  --jp-log-text: #e2e8f0;
+
+  --jp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --jp-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
+}
+
+/* ── Base & typography ──────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: var(--jp-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--jp-text);
+  background-color: var(--jp-bg);
+  background-image: var(--jp-bg-accent);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+body,
+button,
+input,
+textarea,
+select,
+.mat-typography {
+  font-family: var(--jp-font) !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--jp-text);
+}
+
+a {
+  color: var(--jp-link);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--jp-link-hover);
+  text-decoration: underline;
+}
+
+/* ── Layout helpers (existing class names preserved) ────────────────── */
+.page {
+  padding: 20px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-bottom: 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.row > mat-form-field {
+  flex: 1 1 220px;
+}
+
+.full {
+  width: 100%;
+}
+
+.scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--jp-radius-sm);
+}
+
+.muted {
+  color: var(--jp-muted) !important;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.big {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 6px 0 0;
+  color: var(--jp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Sidenav container, toolbar & navigation links ──────────────────── */
+.mat-drawer-container,
+.mat-sidenav-container {
+  background: transparent !important;
+  color: var(--jp-text) !important;
+}
+
+.mat-drawer-content,
+.mat-sidenav-content {
+  background: transparent !important;
+  color: var(--jp-text) !important;
+}
+
+.mat-toolbar {
+  background: var(--jp-surface) !important;
+  color: var(--jp-text) !important;
+  border-bottom: 1px solid var(--jp-border);
+  box-shadow: var(--jp-shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.mat-toolbar .mat-icon,
+.mat-toolbar button {
+  color: var(--jp-text) !important;
+}
+
+.mat-drawer,
+.mat-sidenav {
+  background: var(--jp-surface) !important;
+  color: var(--jp-text) !important;
+  border-right: 1px solid var(--jp-border) !important;
+}
+
+.mat-mdc-nav-list .mat-mdc-list-item {
+  border-radius: var(--jp-radius-sm) !important;
+  margin: 4px 10px !important;
+  width: auto !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mat-mdc-nav-list .mat-mdc-list-item .mdc-list-item__primary-text,
+.mat-mdc-nav-list .mat-mdc-list-item .mat-mdc-list-item-title,
+.mat-mdc-nav-list .mat-mdc-list-item .mat-mdc-list-item-unscoped-content,
+.mat-mdc-nav-list .mat-mdc-list-item .mat-icon {
+  color: var(--jp-text-secondary) !important;
+}
+
+.mat-mdc-nav-list .mat-mdc-list-item:hover {
+  background: var(--jp-surface-hover) !important;
+}
+
+.mat-mdc-nav-list .mat-mdc-list-item:hover .mdc-list-item__primary-text,
+.mat-mdc-nav-list .mat-mdc-list-item:hover .mat-icon {
+  color: var(--jp-text) !important;
+}
+
+.mat-mdc-nav-list .mdc-list-item--activated,
+.mat-mdc-nav-list .active {
+  background: var(--jp-primary-soft) !important;
+}
+
+.mat-mdc-nav-list .mdc-list-item--activated .mdc-list-item__primary-text,
+.mat-mdc-nav-list .mdc-list-item--activated .mat-mdc-list-item-title,
+.mat-mdc-nav-list .mdc-list-item--activated .mat-icon,
+.mat-mdc-nav-list .active .mdc-list-item__primary-text,
+.mat-mdc-nav-list .active .mat-mdc-list-item-title,
+.mat-mdc-nav-list .active .mat-icon {
+  color: var(--jp-primary-soft-text) !important;
+  font-weight: 600 !important;
+}
+
+/* ── Cards ──────────────────────────────────────────────────────────── */
+mat-card,
+.mat-mdc-card {
+  background: var(--jp-surface) !important;
+  color: var(--jp-text) !important;
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius) !important;
+  box-shadow: var(--jp-shadow-md) !important;
+  margin-bottom: 18px;
+}
+
+.mat-mdc-card-title {
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  color: var(--jp-text) !important;
+}
+
+.mat-mdc-card-subtitle {
+  color: var(--jp-muted) !important;
+}
+
+/* ── Button toggle group (explicit contrast for light & dark) ───────── */
+.mat-button-toggle-group {
+  border-radius: var(--jp-radius-sm) !important;
+  border: 1px solid var(--jp-border-strong) !important;
+  background: var(--jp-surface-subtle) !important;
+  overflow: hidden;
+}
+
+.mat-button-toggle {
+  background: var(--jp-surface-subtle) !important;
+  color: var(--jp-text-secondary) !important;
+  border-left-color: var(--jp-border) !important;
+}
+
+.mat-button-toggle .mat-button-toggle-button,
+.mat-button-toggle .mat-button-toggle-label-content {
+  color: var(--jp-text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+.mat-button-toggle:hover:not(.mat-button-toggle-checked) {
+  background: var(--jp-surface-hover) !important;
+}
+
+.mat-button-toggle:hover:not(.mat-button-toggle-checked) .mat-button-toggle-label-content {
+  color: var(--jp-text) !important;
+}
+
+.mat-button-toggle.mat-button-toggle-checked {
+  background: var(--jp-primary) !important;
+  color: var(--jp-primary-text) !important;
+}
+
+.mat-button-toggle.mat-button-toggle-checked .mat-button-toggle-button,
+.mat-button-toggle.mat-button-toggle-checked .mat-button-toggle-label-content,
+.mat-button-toggle.mat-button-toggle-checked .mat-pseudo-checkbox-minimal::after {
+  color: var(--jp-primary-text) !important;
+}
+
+/* ── Tables & paginator ─────────────────────────────────────────────── */
+.mat-mdc-table {
+  background: var(--jp-surface) !important;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.mat-mdc-header-row {
+  background: var(--jp-surface-subtle) !important;
+}
+
+.mat-mdc-header-cell {
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--jp-text-secondary) !important;
+  border-bottom: 1px solid var(--jp-border) !important;
+  white-space: nowrap;
+}
+
+.mat-mdc-cell {
+  color: var(--jp-text) !important;
+  border-bottom: 1px solid var(--jp-border) !important;
+  font-size: 13.5px;
+  vertical-align: middle;
+}
+
+.mat-mdc-row {
+  transition: background-color 0.14s ease;
+}
+
+.mat-mdc-row:hover {
+  background: var(--jp-surface-hover) !important;
+}
+
+.mat-mdc-paginator {
+  background: var(--jp-surface) !important;
+  color: var(--jp-text-secondary) !important;
+  border-top: 1px solid var(--jp-border);
+  border-radius: 0 0 var(--jp-radius-sm) var(--jp-radius-sm);
+}
+
+.mat-mdc-paginator .mat-mdc-paginator-page-size-label,
+.mat-mdc-paginator .mat-mdc-paginator-range-label,
+.mat-mdc-paginator .mat-mdc-select-value-text,
+.mat-mdc-paginator .mat-mdc-select-arrow {
+  color: var(--jp-text-secondary) !important;
+}
+
+.mat-mdc-paginator .mat-mdc-paginator-icon {
+  fill: var(--jp-text-secondary) !important;
+}
+
+.mat-mdc-paginator button[disabled] .mat-mdc-paginator-icon {
+  fill: var(--jp-border-strong) !important;
+}
+
+/* ── Chips ──────────────────────────────────────────────────────────── */
+.mat-mdc-chip {
+  background: var(--jp-surface-hover) !important;
+  border-radius: 999px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-mdc-chip .mdc-evolution-chip__text-label {
+  color: var(--jp-text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+.mat-mdc-chip.mat-mdc-chip-highlighted,
+.mat-mdc-chip[highlighted='true'] {
+  background: var(--jp-primary-soft) !important;
+}
+
+.mat-mdc-chip.mat-mdc-chip-highlighted .mdc-evolution-chip__text-label,
+.mat-mdc-chip[highlighted='true'] .mdc-evolution-chip__text-label {
+  color: var(--jp-primary-soft-text) !important;
+  font-weight: 600 !important;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button,
+.mat-mdc-unelevated-button.mat-primary,
+.mat-mdc-raised-button.mat-primary {
+  background-color: var(--jp-primary) !important;
+  color: var(--jp-primary-text) !important;
+  border-radius: var(--jp-radius-sm) !important;
+  font-weight: 500;
+  box-shadow: var(--jp-shadow-sm);
+}
+
+.mat-mdc-unelevated-button .mdc-button__label,
+.mat-mdc-raised-button .mdc-button__label {
+  color: var(--jp-primary-text) !important;
+}
+
+.mat-mdc-unelevated-button:hover:not([disabled]),
+.mat-mdc-raised-button:hover:not([disabled]),
+.mat-mdc-unelevated-button.mat-primary:hover:not([disabled]),
+.mat-mdc-raised-button.mat-primary:hover:not([disabled]) {
+  background-color: var(--jp-primary-hover) !important;
+}
+
+.mat-mdc-unelevated-button[disabled],
+.mat-mdc-raised-button[disabled] {
+  background-color: var(--jp-surface-hover) !important;
+  color: var(--jp-muted) !important;
+  opacity: 0.75;
+}
+
+.mat-mdc-unelevated-button[disabled] .mdc-button__label,
+.mat-mdc-raised-button[disabled] .mdc-button__label {
+  color: var(--jp-muted) !important;
+}
+
+.mat-mdc-outlined-button {
+  color: var(--jp-text) !important;
+  border-radius: var(--jp-radius-sm) !important;
+  border-color: var(--jp-border-strong) !important;
+}
+
+.mat-mdc-outlined-button:hover {
+  background: var(--jp-surface-hover) !important;
+}
+
+.mat-mdc-button:not(.mat-primary) {
+  color: var(--jp-text-secondary) !important;
+}
+
+.mat-mdc-icon-button {
+  color: var(--jp-text-secondary) !important;
+}
+
+/* ── Expansion panels (Scheduler execution errors) ──────────────────── */
+.mat-expansion-panel {
+  background: var(--jp-surface-subtle) !important;
+  color: var(--jp-text) !important;
+  border: 1px solid var(--jp-border) !important;
+  border-radius: var(--jp-radius-sm) !important;
+  box-shadow: none !important;
+}
+
+.mat-expansion-panel-header,
+.mat-expansion-panel-header-title,
+.mat-expansion-panel-header-description,
+.mat-expansion-indicator::after {
+  color: var(--jp-text) !important;
+  border-color: var(--jp-text-secondary) !important;
+}
+
+/* ── Tabs (Resume & ATS) ────────────────────────────────────────────── */
+.mat-mdc-tab .mdc-tab__text-label {
+  color: var(--jp-muted) !important;
+  font-weight: 500;
+}
+
+.mat-mdc-tab.mdc-tab--active .mdc-tab__text-label {
+  color: var(--jp-primary) !important;
+  font-weight: 600;
+}
+
+.mat-mdc-tab .mdc-tab-indicator__content--underline {
+  border-color: var(--jp-primary) !important;
+}
+
+.mat-mdc-tab-header {
+  border-bottom: 1px solid var(--jp-border);
+}
+
+/* ── Form fields, inputs, selects & dropdown overlays ───────────────── */
+.mat-mdc-form-field .mdc-text-field--filled {
+  background-color: var(--jp-surface-subtle) !important;
+}
+
+.mat-mdc-form-field .mdc-text-field--outlined {
+  border-radius: var(--jp-radius-sm) !important;
+}
+
+.mat-mdc-form-field .mdc-notched-outline__leading,
+.mat-mdc-form-field .mdc-notched-outline__notch,
+.mat-mdc-form-field .mdc-notched-outline__trailing {
+  border-color: var(--jp-border-strong) !important;
+}
+
+.mat-mdc-form-field input,
+.mat-mdc-form-field textarea,
+.mat-mdc-select-value-text {
+  color: var(--jp-text) !important;
+  caret-color: var(--jp-primary);
+}
+
+.mat-mdc-form-field .mdc-floating-label,
+.mat-mdc-form-field mat-label,
+.mat-mdc-select-placeholder,
+.mat-mdc-select-arrow {
+  color: var(--jp-muted) !important;
+}
+
+.mat-mdc-select-panel,
+.mat-mdc-menu-panel {
+  background: var(--jp-surface) !important;
+  border: 1px solid var(--jp-border-strong) !important;
+  border-radius: var(--jp-radius-sm) !important;
+  box-shadow: var(--jp-shadow-md) !important;
+}
+
+.mat-mdc-option .mdc-list-item__primary-text,
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  color: var(--jp-text) !important;
+}
+
+.mat-mdc-option:hover,
+.mat-mdc-menu-item:hover {
+  background: var(--jp-surface-hover) !important;
+}
+
+.mat-mdc-option.mdc-list-item--selected {
+  background: var(--jp-primary-soft) !important;
+}
+
+.mat-mdc-option.mdc-list-item--selected .mdc-list-item__primary-text {
+  color: var(--jp-primary-soft-text) !important;
+}
+
+.mdc-checkbox__background {
+  border-color: var(--jp-border-strong) !important;
+}
+
+/* Inline component classes that used hardcoded light colors */
+.section-heading,
+.card-subtitle,
+.skill-text,
+.coverage-table th,
+.coverage-table td {
+  color: var(--jp-text-secondary) !important;
+  border-color: var(--jp-border) !important;
+}
+
+.coverage-table th {
+  background: var(--jp-surface-subtle) !important;
+}
+
+/* ── Log / error output ─────────────────────────────────────────────── */
+pre.log {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--jp-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--jp-log-text);
+  background: var(--jp-log-bg);
+  border: 1px solid var(--jp-border);
+  padding: 12px 14px;
+  border-radius: var(--jp-radius-sm);
+  margin: 0;
+  max-height: 380px;
+  overflow: auto;
+}
+
+/* ── Subtle custom scrollbars ───────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--jp-border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--jp-muted);
+}
+
+/* ── Responsive mobile refinements ──────────────────────────────────── */
+@media (max-width: 768px) {
+  .page {
+    padding: 12px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+  }
+
+  .row {
+    gap: 8px;
+  }
+
+  .row > mat-form-field {
+    flex: 1 1 100%;
+  }
+
+  .big {
+    font-size: 26px;
+  }
+
+  mat-card,
+  .mat-mdc-card {
+    border-radius: 12px !important;
+    margin-bottom: 12px;
+  }
+
+  .mat-mdc-header-cell,
+  .mat-mdc-cell {
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+  }
+
+  .mat-button-toggle-group {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .mat-button-toggle {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 8px;
+  }
+
+  .big {
+    font-size: 22px;
+  }
+}

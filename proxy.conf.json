@@ -1,0 +1,7 @@
+{
+  "/api": {
+    "target": "https://job-portal-backend-poec.onrender.com",
+    "secure": true,
+    "changeOrigin": true
+  }
+}
