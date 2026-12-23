@@ -39,6 +39,16 @@ import { ApiService, AtsDashboard, AtsJobRow, ResumeStatus } from '../api.servic
     .chip-btn { border-radius: 999px !important; font-size: 12.5px; height: 32px; }
     .chip-staged { background: var(--jp-primary, #6366f1) !important; color: #ffffff !important; border-color: var(--jp-primary, #6366f1) !important; }
     .staged-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--jp-primary-soft, #e0e7ff); color: var(--jp-primary-soft-text, #312e81); }
+    .jp-modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.62); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1200; }
+    .jp-modal-box { width: 100%; max-width: 460px; background: var(--jp-surface, #ffffff); color: var(--jp-text, #0f172a); border: 1px solid var(--jp-border, #e2e8f0); border-radius: var(--jp-radius, 14px); box-shadow: var(--jp-shadow-md); padding: 22px 24px; }
+    .jp-modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .jp-modal-icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .jp-modal-icon.confirm { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .jp-modal-icon.success { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+    .jp-modal-icon.error { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .jp-modal-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--jp-text, #0f172a); }
+    .jp-modal-body { margin: 0 0 18px; font-size: 13.5px; line-height: 1.55; color: var(--jp-text-secondary, #475569); }
+    .jp-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
     @media (max-width: 640px) {
       .charts-grid { grid-template-columns: 1fr; }
       .bar-row { grid-template-columns: 88px 1fr 40px; }
@@ -64,12 +74,17 @@ import { ApiService, AtsDashboard, AtsJobRow, ResumeStatus } from '../api.servic
             <button mat-stroked-button [disabled]="downloading() || !status()?.hasTex" (click)="downloadPdf()"
               [title]="status()?.hasTex ? 'Compile updated .tex and download PDF' : 'Upload your Overleaf .tex file first to download compiled PDF'">
               <mat-icon>download</mat-icon>
-              {{ downloading() ? 'Compiling PDF…' : 'Download ' + (status()?.pdfFileName || 'FIRSTNAME_LASTNAME_DEVELOPER.pdf') }}
+              {{ downloading() ? 'Compiling PDF…' : 'Download ' + (status()?.hasTex && status()?.pdfFileName ? status()!.pdfFileName : 'FIRSTNAME_LASTNAME_DEVELOPER.pdf') }}
             </button>
             <button mat-stroked-button [disabled]="downloadingTex() || !status()?.hasTex" (click)="downloadTex()"
               [title]="status()?.hasTex ? 'Download updated Overleaf .tex file' : 'Upload your Overleaf .tex file first'">
               <mat-icon>code</mat-icon>
-              {{ downloadingTex() ? 'Preparing .tex…' : 'Download ' + (status()?.texFileName || 'FIRSTNAME_LASTNAME_DEVELOPER.tex') }}
+              {{ downloadingTex() ? 'Preparing .tex…' : 'Download ' + (status()?.hasTex && status()?.texFileName ? status()!.texFileName : 'FIRSTNAME_LASTNAME_DEVELOPER.tex') }}
+            </button>
+            <button mat-stroked-button color="warn" [disabled]="resetting()" (click)="resetAllDataAndRun()"
+              title="Delete all discovered jobs & run logs, then immediately start a fresh discovery run (keeps your profile & resume)">
+              <mat-icon>delete_sweep</mat-icon>
+              {{ resetting() ? 'Resetting…' : 'Delete All Data & Fresh Run' }}
             </button>
           </div>
         </div>
@@ -231,6 +246,30 @@ import { ApiService, AtsDashboard, AtsJobRow, ResumeStatus } from '../api.servic
         }
       }
     }
+
+    @if (dialogBox(); as box) {
+      <div class="jp-modal-backdrop" (click)="closeDialog()">
+        <div class="jp-modal-box" (click)="$event.stopPropagation()">
+          <div class="jp-modal-head">
+            <span class="jp-modal-icon" [class]="box.kind">
+              <mat-icon>{{ box.kind === 'success' ? 'check_circle' : box.kind === 'error' ? 'error_outline' : 'delete_sweep' }}</mat-icon>
+            </span>
+            <h3 class="jp-modal-title">{{ box.title }}</h3>
+          </div>
+          <p class="jp-modal-body">{{ box.message }}</p>
+          <div class="jp-modal-actions">
+            @if (box.kind === 'confirm') {
+              <button mat-stroked-button [disabled]="resetting()" (click)="closeDialog()">Cancel</button>
+              <button mat-flat-button color="warn" [disabled]="resetting()" (click)="confirmResetAndRun()">
+                {{ resetting() ? 'Resetting…' : 'OK' }}
+              </button>
+            } @else {
+              <button mat-flat-button color="primary" (click)="closeDialog()">OK</button>
+            }
+          </div>
+        </div>
+      </div>
+    }
   </div>`
 })
 export class ResumeAtsComponent implements OnInit {
@@ -244,6 +283,8 @@ export class ResumeAtsComponent implements OnInit {
   saving = signal(false);
   downloading = signal(false);
   downloadingTex = signal(false);
+  resetting = signal(false);
+  dialogBox = signal<{ kind: 'confirm' | 'success' | 'error'; title: string; message: string } | null>(null);
   staged = signal<string[]>([]);
   tabFilter = signal<'matched' | 'strong-fit' | 'usa-gcc' | 'india-mnc' | 'all'>('matched');
   cols = ['company', 'title', 'posted', 'profile', 'ats', 'matched', 'missing', 'actions'];
@@ -354,5 +395,65 @@ export class ResumeAtsComponent implements OnInit {
 
   pct(count: number, total: number): number {
     return total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0;
+  }
+
+  resetAllDataAndRun() {
+    if (this.resetting()) return;
+    this.dialogBox.set({
+      kind: 'confirm',
+      title: 'Delete All Data & Fresh Run',
+      message: 'This will delete all discovered jobs, run logs, and uploaded resume data (resume skills & .tex), then immediately start a fresh discovery run. Your Profile skills and Companies will be kept.'
+    });
+  }
+
+  closeDialog() {
+    if (this.resetting()) return;
+    this.dialogBox.set(null);
+  }
+
+  confirmResetAndRun() {
+    if (this.resetting()) return;
+    this.resetting.set(true);
+    this.api.resetAndRun().subscribe({
+      next: () => {
+        this.resetting.set(false);
+        this.staged.set([]);
+        this.status.update(s => s ? { ...s, hasResume: false, hasTex: false, skillCount: 0, extractedSkills: '' } : s);
+        this.ats.set({
+          hasResume: false,
+          totalJobsAnalyzed: 0,
+          matchedJobsCount: 0,
+          averageAtsScore: 0,
+          matchedAverageAtsScore: 0,
+          bestAtsScore: 0,
+          highMatchJobs: 0,
+          resumeSkillCount: 0,
+          readinessLabel: 'Upload Resume',
+          scoreDistribution: [],
+          topMissingKeywords: [],
+          categoryBreakdown: [],
+          matchedRankings: [],
+          allRankings: []
+        });
+        this.dialogBox.set({
+          kind: 'success',
+          title: 'Fresh Discovery Started',
+          message: 'All job data, run logs, and old resume data were deleted. A fresh discovery run has started — upload your resume anytime to view fresh ATS scores.'
+        });
+        this.api.resume().subscribe(s => this.status.set(s));
+        this.loadAts();
+      },
+      error: err => {
+        this.resetting.set(false);
+        const msg = err?.status === 404
+          ? 'Backend endpoint /api/runs/reset-and-run returned 404. Restart your local backend (or deploy Job-Portal-Backend) first.'
+          : (err?.error?.error || err?.error?.message || 'Could not reset data. Stop any active discovery run first and try again.');
+        this.dialogBox.set({
+          kind: 'error',
+          title: 'Reset Failed',
+          message: msg
+        });
+      }
+    });
   }
 }

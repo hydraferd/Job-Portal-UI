@@ -4,12 +4,25 @@ import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiService, Run } from '../api.service';
 
 @Component({
   standalone: true,
-  imports: [DatePipe, MatCardModule, MatTableModule, MatButtonModule, MatExpansionModule],
+  imports: [DatePipe, MatCardModule, MatTableModule, MatButtonModule, MatExpansionModule, MatIconModule],
+  styles: [`
+    .jp-modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.62); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1200; }
+    .jp-modal-box { width: 100%; max-width: 440px; background: var(--jp-surface, #ffffff); color: var(--jp-text, #0f172a); border: 1px solid var(--jp-border, #e2e8f0); border-radius: var(--jp-radius, 14px); box-shadow: var(--jp-shadow-md); padding: 22px 24px; }
+    .jp-modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .jp-modal-icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .jp-modal-icon.confirm { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .jp-modal-icon.success { background: rgba(16, 185, 129, 0.16); color: #10b981; }
+    .jp-modal-icon.error { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .jp-modal-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--jp-text, #0f172a); }
+    .jp-modal-body { margin: 0 0 18px; font-size: 13.5px; line-height: 1.55; color: var(--jp-text-secondary, #475569); }
+    .jp-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  `],
   template: `
   <div class="page">
     <mat-card><mat-card-content class="row">
@@ -17,6 +30,11 @@ import { ApiService, Run } from '../api.service';
       @if (running()) {
         <button mat-stroked-button color="warn" [disabled]="stopping()" (click)="stop()">{{ stopping() ? 'Stopping…' : 'Stop run' }}</button>
       }
+      <button mat-stroked-button color="warn" [disabled]="running() || deletingLogs()" (click)="askDeleteLogs()"
+        title="Delete all scheduler execution history and error logs">
+        <mat-icon>delete_sweep</mat-icon>
+        {{ deletingLogs() ? 'Deleting…' : 'Delete Scheduler Logs' }}
+      </button>
       <span class="muted">Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 2 hours, UTC); execution logs show only failed companies and their exact error message.</span>
     </mat-card-content></mat-card>
     <mat-card><mat-card-header><mat-card-title>Execution history</mat-card-title></mat-card-header><mat-card-content class="scroll">
@@ -42,12 +60,38 @@ import { ApiService, Run } from '../api.service';
       </mat-accordion>
       @if (!withLogs().length) { <p class="muted">No failed companies logged.</p> }
     </mat-card-content></mat-card>
+
+    @if (dialogBox(); as box) {
+      <div class="jp-modal-backdrop" (click)="closeDialog()">
+        <div class="jp-modal-box" (click)="$event.stopPropagation()">
+          <div class="jp-modal-head">
+            <span class="jp-modal-icon" [class]="box.kind">
+              <mat-icon>{{ box.kind === 'success' ? 'check_circle' : box.kind === 'error' ? 'error_outline' : 'delete_sweep' }}</mat-icon>
+            </span>
+            <h3 class="jp-modal-title">{{ box.title }}</h3>
+          </div>
+          <p class="jp-modal-body">{{ box.message }}</p>
+          <div class="jp-modal-actions">
+            @if (box.kind === 'confirm') {
+              <button mat-stroked-button [disabled]="deletingLogs()" (click)="closeDialog()">Cancel</button>
+              <button mat-flat-button color="warn" [disabled]="deletingLogs()" (click)="confirmDeleteLogs()">
+                {{ deletingLogs() ? 'Deleting…' : 'OK' }}
+              </button>
+            } @else {
+              <button mat-flat-button color="primary" (click)="closeDialog()">OK</button>
+            }
+          </div>
+        </div>
+      </div>
+    }
   </div>`
 })
 export class SchedulerComponent implements OnInit, OnDestroy {
   private api = inject(ApiService); private bar = inject(MatSnackBar);
   rows = signal<Run[]>([]);
   stopping = signal(false);
+  deletingLogs = signal(false);
+  dialogBox = signal<{ kind: 'confirm' | 'success' | 'error'; title: string; message: string } | null>(null);
   cols = ['started', 'trigger', 'status', 'companies', 'found', 'new', 'matched', 'dups', 'fail'];
   private timer?: ReturnType<typeof setInterval>;
   running = () => this.rows().some(r => r.status === 'RUNNING');
@@ -88,6 +132,45 @@ export class SchedulerComponent implements OnInit, OnDestroy {
       error: () => {
         this.stopping.set(false);
         this.bar.open('Failed to stop run', 'OK', { duration: 3000 });
+      }
+    });
+  }
+  askDeleteLogs() {
+    if (this.deletingLogs() || this.running()) return;
+    this.dialogBox.set({
+      kind: 'confirm',
+      title: 'Delete Scheduler Logs',
+      message: 'Delete all scheduler execution history and error logs? Discovered jobs, companies, profile, and resume data will not be affected.'
+    });
+  }
+  closeDialog() {
+    if (this.deletingLogs()) return;
+    this.dialogBox.set(null);
+  }
+  confirmDeleteLogs() {
+    if (this.deletingLogs()) return;
+    this.deletingLogs.set(true);
+    this.api.deleteRuns().subscribe({
+      next: () => {
+        this.deletingLogs.set(false);
+        this.rows.set([]);
+        this.dialogBox.set({
+          kind: 'success',
+          title: 'Scheduler Logs Deleted',
+          message: 'All scheduler execution history and error logs have been cleared.'
+        });
+        this.load();
+      },
+      error: err => {
+        this.deletingLogs.set(false);
+        const msg = err?.status === 404
+          ? 'Backend endpoint DELETE /api/runs returned 404. Restart your local backend (or deploy Job-Portal-Backend) first.'
+          : (err?.error?.error || err?.error?.message || 'Failed to delete scheduler logs.');
+        this.dialogBox.set({
+          kind: 'error',
+          title: 'Delete Failed',
+          message: msg
+        });
       }
     });
   }

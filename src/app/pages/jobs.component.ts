@@ -27,7 +27,7 @@ import { ApiService, Job } from '../api.service';
     .page-count { font-size: 13px; color: var(--jp-muted, #64748b); font-weight: 500; }
     .header-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .subtitle { margin: 0 0 16px; line-height: 1.5; }
-    .table-wrap { border: 1px solid var(--jp-border, #e2e8f0); border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .table-wrap { border: 1px solid var(--jp-border, #e2e8f0); border-radius: 12px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
     .jobs-table { width: 100%; min-width: 820px; }
     .jobs-table .mat-mdc-header-cell { padding: 12px 14px !important; }
     .jobs-table .mat-mdc-cell { padding: 14px !important; }

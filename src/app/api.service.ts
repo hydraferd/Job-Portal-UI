@@ -14,7 +14,24 @@ export interface ThirdPartySummary { totalRecent: number; matchedRecent: number;
 export interface ThirdPartySyncResult { fetched: number; saved: number; matched: number; totalRecent: number; matchedRecent: number; errors: string[]; }
 export interface Page<T> { content: T[]; totalElements: number; }
 export interface Run { id: number; triggerType: string; startedAt: string; finishedAt?: string; status: string; companiesScanned: number; jobsFound: number; newJobs: number; matchedJobs: number; duplicates: number; failures: number; log?: string; }
-export interface Stats { companies: number; discovered: number; matched: number; lastRun: Run | null; byCompany: { company: string; openings: number; matched: number }[]; }
+export interface CategoryOverview { category: string; label: string; openings: number; matched: number; }
+export interface TopMatchItem { id: number; title: string; companyName: string; companyCategory: string; location: string; url: string; matchScore: number; postedDate?: string; }
+export interface Stats {
+  companies: number;
+  enabledCompanies?: number;
+  failingCompanies?: number;
+  discovered: number;
+  matched: number;
+  freshnessDays?: number;
+  newToday?: number;
+  newTodayMatched?: number;
+  applied?: number;
+  saved?: number;
+  lastRun: Run | null;
+  categoryBreakdown?: CategoryOverview[];
+  topMatches?: TopMatchItem[];
+  byCompany: { company: string; openings: number; matched: number }[];
+}
 export interface PlatformInfo { platform: string; discovery: boolean; autoApply: boolean; note: string; }
 export interface Profile { fullName: string; email: string; phone: string; experienceYears: number; skills: string; locations: string; roles: string; expectedCtc: string; noticePeriodDays: number; minMatchScore: number; freshnessDays: number; /* resumeUrl: string; resumeFileName: string; */ defaultPortalUsername: string; defaultPortalEmail: string; defaultPortalPassword: string | null; defaultPortalPasswordSet: boolean; }
 export interface KeywordSuggestion { keyword: string; jobCount: number; }
@@ -76,8 +93,10 @@ export class ApiService {
   saveCredential = (platform: string, username: string, password: string) => this.http.put<Credential>(`${this.base}/api/credentials/${platform}`, { username, password });
   deleteCredential = (platform: string) => this.http.delete(`${this.base}/api/credentials/${platform}`);
   runs = () => this.http.get<Run[]>(`${this.base}/api/runs`);
+  deleteRuns = () => this.http.delete<{ status: string }>(`${this.base}/api/runs`);
   trigger = () => this.http.post(`${this.base}/api/runs/trigger`, {});
   stopRun = () => this.http.post<{ status: string }>(`${this.base}/api/runs/stop`, {});
+  resetAndRun = () => this.http.post<{ status: string }>(`${this.base}/api/runs/reset-and-run`, {});
   resume = () => this.http.get<ResumeStatus>(`${this.base}/api/resume`);
   uploadResumeFile = (file: File) => { const d = new FormData(); d.append('file', file); return this.http.post<ResumeStatus>(`${this.base}/api/resume/upload`, d); };
   addTexKeywords = (keywords: string[]) => this.http.post<ResumeStatus>(`${this.base}/api/resume/add-tex-keywords`, { keywords });

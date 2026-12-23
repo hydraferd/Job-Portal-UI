@@ -14,8 +14,8 @@ import { map } from 'rxjs';
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatSidenavModule, MatListModule, MatIconModule, MatButtonModule],
   template: `
-  <mat-sidenav-container style="height:100vh">
-    <mat-sidenav #nav [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()">
+  <mat-sidenav-container class="app-shell">
+    <mat-sidenav #nav [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()" [fixedInViewport]="true">
       <mat-nav-list style="width:220px">
         @for (l of links; track l.path) {
           <a mat-list-item [routerLink]="l.path" routerLinkActive="active" (click)="mobile() && nav.close()">
