@@ -16,7 +16,7 @@ import { ApiService, Profile } from '../api.service';
     <mat-card><mat-card-header><mat-card-title>Candidate profile</mat-card-title></mat-card-header><mat-card-content>
       <div class="row">
         <mat-form-field><mat-label>Full name</mat-label><input matInput [(ngModel)]="p.fullName"></mat-form-field>
-        <mat-form-field><mat-label>Email</mat-label><input matInput [(ngModel)]="p.email"></mat-form-field>
+        <!-- <mat-form-field><mat-label>Email</mat-label><input matInput [(ngModel)]="p.email"></mat-form-field> -->
         <mat-form-field><mat-label>Phone</mat-label><input matInput [(ngModel)]="p.phone"></mat-form-field>
       </div>
       <div class="row">

@@ -35,7 +35,7 @@ import { ApiService, Run } from '../api.service';
         <mat-icon>delete_sweep</mat-icon>
         {{ deletingLogs() ? 'Deleting…' : 'Delete Scheduler Logs' }}
       </button>
-      <span class="muted">Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 2 hours, UTC); execution logs show only failed companies and their exact error message.</span>
+      <span class="muted">Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 1 hour); execution logs show only failed companies and their exact error message.</span>
     </mat-card-content></mat-card>
     <mat-card><mat-card-header><mat-card-title>Execution history</mat-card-title></mat-card-header><mat-card-content class="scroll">
       <table mat-table [dataSource]="rows()" class="full">

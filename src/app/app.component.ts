@@ -79,6 +79,7 @@ export class AppComponent {
     { path: '/profile', label: 'Profile', icon: 'person' },
     { path: '/profile-keywords', label: 'Profile Keywords', icon: 'sell' },
     { path: '/resume', label: 'Resume & ATS', icon: 'description' },
-    { path: '/scheduler', label: 'Scheduler & Logs', icon: 'schedule' }
+    { path: '/scheduler', label: 'Scheduler & Logs', icon: 'schedule' },
+    { path: '/health', label: 'System Health', icon: 'monitor_heart' }
   ];
 }

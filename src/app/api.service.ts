@@ -38,6 +38,96 @@ export interface KeywordSuggestion { keyword: string; jobCount: number; }
 export interface ProfileSkillCoverage { keyword: string; jobsWithKeyword: number; jobsMissingKeyword: number; pointsLostPerMissingJob: number; }
 export interface KeywordSummary { profileKeywords: string; jobsAnalyzed: number; profileSkillCoverage: ProfileSkillCoverage[]; missingCommonKeywords: KeywordSuggestion[]; }
 export interface Credential { platform: string; username: string; password: string; updatedAt: string; }
+export interface HealthMonitorSnapshot {
+  status: string;
+  timestamp: string;
+  collectionTimeMs: number;
+  backend: {
+    status: string;
+    javaVersion: string;
+    jvmName: string;
+    profiles: string[];
+    uptimeMs: number;
+    startedAt: string;
+    osName: string;
+  };
+  render?: {
+    environment: string;
+    externalUrl?: string;
+    serviceId?: string | null;
+    instanceId?: string | null;
+    gitBranch?: string | null;
+    gitCommit?: string | null;
+    apiConfigured?: boolean;
+    serviceName?: string | null;
+    plan?: string | null;
+    region?: string | null;
+    suspended?: string | null;
+    autoDeploy?: string | null;
+    latestDeployStatus?: string | null;
+    latestDeployFinishedAt?: string | null;
+    latestCommitMessage?: string | null;
+    renderApiError?: string | null;
+  };
+  memory: {
+    heapUsedMb: number;
+    heapCommittedMb: number;
+    heapMaxMb: number;
+    heapUsagePct: number;
+    nonHeapUsedMb: number;
+    nonHeapMaxMb: number;
+    systemTotalMb: number;
+    systemFreeMb: number;
+    gcCount: number;
+    gcTimeMs: number;
+    gcCollectors: string[];
+  };
+  cpu: {
+    availableProcessors: number;
+    processCpuPct: number | null;
+    systemCpuPct: number | null;
+    systemLoadAverage: number | null;
+    liveThreads: number;
+    peakThreads: number;
+    daemonThreads: number;
+  };
+  database: {
+    status: string;
+    latencyMs?: number;
+    product?: string;
+    endpoint?: string;
+    sizeMb?: number | null;
+    cacheHitPct?: number | null;
+    dbConnectionsUsed?: number | null;
+    dbConnectionsMax?: number | null;
+    flywayVersion?: string | null;
+    tableSizesMb?: Record<string, number>;
+    companiesCount?: number;
+    jobsCount?: number;
+    poolMax?: number;
+    poolActive?: number;
+    poolIdle?: number;
+    poolTotal?: number;
+    poolWaiting?: number;
+    error?: string;
+  };
+  scheduler: {
+    enabled: boolean;
+    running: boolean;
+    cron?: string;
+    zone?: string;
+    maxConcurrentCompanies: number;
+    workdayConcurrency: number;
+    lastRun?: Run | null;
+  };
+  integrations: {
+    emailEnabled: boolean;
+    emailTransport: string;
+    emailConfigured: boolean;
+    emailRecipient: string;
+    pdfCompilerAvailable: boolean;
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -104,4 +194,6 @@ export class ApiService {
   preparePdfDownload = () => this.http.post<{ downloadUrl: string }>(`${this.base}/api/resume/prepare-pdf-download`, {});
   resumeDownloadFullUrl = (relativePath: string) => `${this.base}${relativePath}`;
   atsDashboard = () => this.http.get<AtsDashboard>(`${this.base}/api/resume/ats-dashboard`);
+  healthMonitor = () => this.http.get<HealthMonitorSnapshot>(`${this.base}/api/health-monitor`);
+  sendTestEmail = () => this.http.post<{ ok: boolean; transport?: string; to?: string; message?: string }>(`${this.base}/api/health-monitor/test-email`, {});
 }

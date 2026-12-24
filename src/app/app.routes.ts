@@ -7,6 +7,7 @@ import { SchedulerComponent } from './pages/scheduler.component';
 import { KeywordsComponent } from './pages/keywords.component';
 import { UsaGccComponent } from './pages/usa-gcc.component';
 import { ResumeAtsComponent } from './pages/resume-ats.component';
+import { SystemHealthComponent } from './pages/system-health.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -22,5 +23,6 @@ export const routes: Routes = [
   { path: 'profile-keywords', component: KeywordsComponent },
   { path: 'resume', component: ResumeAtsComponent },
   { path: 'scheduler', component: SchedulerComponent },
+  { path: 'health', component: SystemHealthComponent },
   { path: '**', redirectTo: 'dashboard' }
 ];
