@@ -201,7 +201,7 @@ import { ApiService, HealthMonitorSnapshot } from '../api.service';
                   <span class="gauge-label">Hikari Connection Pool</span>
                   <span class="gauge-nums">{{ d.database.poolActive ?? 0 }} active / {{ d.database.poolIdle ?? 0 }} idle / {{ d.database.poolMax }} max</span>
                 </div>
-                <mat-progress-bar mode="determinate" [value]="pct(d.database.poolActive ?? 0, d.database.poolMax ?? 1)" />
+                <mat-progress-bar mode="determinate" [value]="pct(d.database.poolActive ?? 0, d.database.poolMax)" />
                 @if ((d.database.poolWaiting ?? 0) > 0) {
                   <div class="muted" style="font-size:11.5px;margin-top:6px;color:#f59e0b !important">
                     Threads waiting for connection: {{ d.database.poolWaiting }}
@@ -213,9 +213,9 @@ import { ApiService, HealthMonitorSnapshot } from '../api.service';
               <div class="gauge-block">
                 <div class="gauge-head">
                   <span class="gauge-label">Aiven Server Connections</span>
-                  <span class="gauge-nums">{{ d.database.dbConnectionsUsed ?? 0 }} / {{ d.database.dbConnectionsMax }} ({{ pct(d.database.dbConnectionsUsed ?? 0, d.database.dbConnectionsMax ?? 1) }}%)</span>
+                  <span class="gauge-nums">{{ d.database.dbConnectionsUsed ?? 0 }} / {{ d.database.dbConnectionsMax }} ({{ pct(d.database.dbConnectionsUsed ?? 0, d.database.dbConnectionsMax) }}%)</span>
                 </div>
-                <mat-progress-bar mode="determinate" [value]="pct(d.database.dbConnectionsUsed ?? 0, d.database.dbConnectionsMax ?? 1)" />
+                <mat-progress-bar mode="determinate" [value]="pct(d.database.dbConnectionsUsed ?? 0, d.database.dbConnectionsMax)" />
               </div>
             }
 
@@ -300,20 +300,35 @@ export class SystemHealthComponent implements OnInit, OnDestroy {
   clientLatencyMs = signal<number | null>(null);
   lastChecked = signal<Date | null>(null);
   private timer?: ReturnType<typeof setInterval>;
+  private readonly onVisibilityChange = () => {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) {
+      this.stopTimer();
+    } else if (this.autoRefresh()) {
+      this.refresh();
+      this.startTimer();
+    }
+  };
 
   ngOnInit() {
     this.refresh();
     this.startTimer();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+    }
   }
 
   ngOnDestroy() {
     this.stopTimer();
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    }
   }
 
   toggleAuto() {
     const next = !this.autoRefresh();
     this.autoRefresh.set(next);
-    if (next) this.startTimer();
+    if (next && (typeof document === 'undefined' || !document.hidden)) this.startTimer();
     else this.stopTimer();
   }
 
@@ -358,7 +373,9 @@ export class SystemHealthComponent implements OnInit, OnDestroy {
   private startTimer() {
     if (this.timer) return;
     this.timer = setInterval(() => {
-      if (this.autoRefresh()) this.refresh();
+      if (this.autoRefresh() && (typeof document === 'undefined' || !document.hidden)) {
+        this.refresh();
+      }
     }, 10000);
   }
 
