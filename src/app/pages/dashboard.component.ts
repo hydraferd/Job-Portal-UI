@@ -134,6 +134,9 @@ import { ApiService, Stats } from '../api.service';
             <a mat-stroked-button routerLink="/resume"><mat-icon>description</mat-icon> Resume & ATS</a>
           </div>
         </div>
+        @if (lastTriggeredUrl(); as url) {
+          <p class="hero-sub" style="margin-top:8px;font-family:monospace;font-size:12px">Calling: POST {{ url }}</p>
+        }
       </mat-card-content>
     </mat-card>
 
@@ -312,6 +315,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   s = signal<Stats | null>(null);
   loading = signal(true);
   actionBusy = signal(false);
+  lastTriggeredUrl = signal<string | null>(null);
   companyQuery = signal('');
   companyFilter = signal<'openings' | 'matched' | 'all'>('openings');
   errorBox = signal<string | null>(null);
@@ -374,6 +378,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   startRun(scope?: 'non-workday' | 'workday') {
     if (this.actionBusy()) return;
     this.actionBusy.set(true);
+    this.lastTriggeredUrl.set(this.api.triggerUrl(scope));
     this.api.trigger(scope).subscribe({
       next: () => {
         this.actionBusy.set(false);
