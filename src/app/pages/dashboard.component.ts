@@ -119,6 +119,16 @@ import { ApiService, Stats } from '../api.service';
                 <mat-icon>play_arrow</mat-icon>
                 {{ actionBusy() ? 'Starting…' : 'Run Discovery Now' }}
               </button>
+              <button mat-stroked-button color="primary" [disabled]="actionBusy() || loading()" (click)="startRun('non-workday')"
+                title="Run all companies that do not use Workday">
+                <mat-icon>business</mat-icon>
+                {{ actionBusy() ? 'Starting…' : 'Run Normal' }}
+              </button>
+              <button mat-stroked-button color="accent" [disabled]="actionBusy() || loading()" (click)="startRun('workday')"
+                title="Run all companies using Workday">
+                <mat-icon>work_outline</mat-icon>
+                {{ actionBusy() ? 'Starting…' : 'Run Workday' }}
+              </button>
             }
             <a mat-stroked-button routerLink="/jobs"><mat-icon>work</mat-icon> Matched Jobs</a>
             <a mat-stroked-button routerLink="/resume"><mat-icon>description</mat-icon> Resume & ATS</a>
@@ -361,10 +371,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  startRun() {
+  startRun(scope?: 'non-workday' | 'workday') {
     if (this.actionBusy()) return;
     this.actionBusy.set(true);
-    this.api.trigger().subscribe({
+    this.api.trigger(scope).subscribe({
       next: () => {
         this.actionBusy.set(false);
         setTimeout(() => this.loadStats(), 700);
