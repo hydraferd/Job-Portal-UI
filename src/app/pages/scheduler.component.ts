@@ -57,6 +57,9 @@ import { ApiService, Run } from '../api.service';
       <span class="muted">{{ isWorkday()
         ? 'Workday scheduler execution history and error logs. Displays runs triggered by the Workday scheduler; execution logs show only failed companies and their exact error message.'
         : 'Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 1 hour); execution logs show only failed companies and their exact error message.' }}</span>
+      @if (lastTriggeredUrl(); as url) {
+        <span class="muted" style="width:100%;font-family:monospace;font-size:12px">Calling: POST {{ url }}</span>
+      }
     </mat-card-content></mat-card>
     <mat-card><mat-card-header><mat-card-title>{{ isWorkday() ? 'Workday execution history' : 'Execution history' }}</mat-card-title></mat-card-header><mat-card-content class="scroll">
       <table mat-table [dataSource]="filteredRows()" class="full">
@@ -125,6 +128,7 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   });
   stopping = signal(false);
   deletingLogs = signal(false);
+  lastTriggeredUrl = signal<string | null>(null);
   dialogBox = signal<{ kind: 'confirm' | 'success' | 'error'; title: string; message: string } | null>(null);
   cols = ['started', 'trigger', 'status', 'companies', 'found', 'new', 'matched', 'dups', 'fail'];
   private timer?: ReturnType<typeof setInterval>;
@@ -150,13 +154,15 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   ngOnDestroy() { clearInterval(this.timer); }
   load() { this.api.runs().subscribe(r => this.rows.set(r)); }
   trigger(scope?: 'non-workday' | 'workday') {
+    const url = this.api.triggerUrl(scope);
+    this.lastTriggeredUrl.set(url);
     const label = scope === 'workday'
-      ? 'Workday discovery started'
+      ? `Workday discovery started (${url})`
       : scope === 'non-workday'
-        ? 'Normal (non-Workday) discovery started'
-        : 'Discovery started';
+        ? `Normal (non-Workday) discovery started (${url})`
+        : `Discovery started (${url})`;
     this.api.trigger(scope).subscribe({
-      next: () => { this.bar.open(label, undefined, { duration: 2000 }); setTimeout(() => this.load(), 800); },
+      next: () => { this.bar.open(label, undefined, { duration: 3500 }); setTimeout(() => this.load(), 800); },
       error: (err) => this.bar.open(err?.error?.error || 'Failed to start discovery', 'OK', { duration: 4000 })
     });
   }
