@@ -31,7 +31,17 @@ import { ApiService, Run } from '../api.service';
   template: `
   <div class="page">
     <mat-card><mat-card-content class="row">
-      <button mat-flat-button [disabled]="running()" (click)="trigger()">{{ running() ? 'Running…' : 'Run all companies now' }}</button>
+      <button mat-flat-button color="primary" [disabled]="running()" (click)="trigger()">{{ running() ? 'Running…' : 'Run all companies now' }}</button>
+      <button mat-stroked-button color="primary" [disabled]="running()" (click)="trigger('non-workday')"
+        title="Run all companies that do not use Workday">
+        <mat-icon>play_arrow</mat-icon>
+        {{ running() ? 'Running…' : 'Run Normal Companies' }}
+      </button>
+      <button mat-stroked-button color="accent" [disabled]="running()" (click)="trigger('workday')"
+        title="Run all companies using Workday">
+        <mat-icon>work_outline</mat-icon>
+        {{ running() ? 'Running…' : 'Run Workday Companies' }}
+      </button>
       @if (running()) {
         <button mat-stroked-button color="warn" [disabled]="stopping()" (click)="stop()">{{ stopping() ? 'Stopping…' : 'Stop run' }}</button>
       }
@@ -139,9 +149,14 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   ngOnInit() { this.load(); this.timer = setInterval(() => this.load(), 5000); }
   ngOnDestroy() { clearInterval(this.timer); }
   load() { this.api.runs().subscribe(r => this.rows.set(r)); }
-  trigger() {
-    this.api.trigger().subscribe({
-      next: () => { this.bar.open('Discovery started', undefined, { duration: 2000 }); setTimeout(() => this.load(), 800); },
+  trigger(scope?: 'non-workday' | 'workday') {
+    const label = scope === 'workday'
+      ? 'Workday discovery started'
+      : scope === 'non-workday'
+        ? 'Normal (non-Workday) discovery started'
+        : 'Discovery started';
+    this.api.trigger(scope).subscribe({
+      next: () => { this.bar.open(label, undefined, { duration: 2000 }); setTimeout(() => this.load(), 800); },
       error: (err) => this.bar.open(err?.error?.error || 'Failed to start discovery', 'OK', { duration: 4000 })
     });
   }
