@@ -184,7 +184,8 @@ export class ApiService {
   deleteCredential = (platform: string) => this.http.delete(`${this.base}/api/credentials/${platform}`);
   runs = () => this.http.get<Run[]>(`${this.base}/api/runs`);
   deleteRuns = () => this.http.delete<{ status: string }>(`${this.base}/api/runs`);
-  trigger = () => this.http.post(`${this.base}/api/runs/trigger`, {});
+  trigger = (scope?: 'non-workday' | 'workday') =>
+    this.http.post(`${this.base}/api/runs/trigger`, {}, scope ? { params: { scope } } : {});
   stopRun = () => this.http.post<{ status: string }>(`${this.base}/api/runs/stop`, {});
   resetAndRun = () => this.http.post<{ status: string }>(`${this.base}/api/runs/reset-and-run`, {});
   resume = () => this.http.get<ResumeStatus>(`${this.base}/api/resume`);
