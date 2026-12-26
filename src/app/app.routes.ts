@@ -22,7 +22,8 @@ export const routes: Routes = [
   { path: 'profile', component: ProfileComponent },
   { path: 'profile-keywords', component: KeywordsComponent },
   { path: 'resume', component: ResumeAtsComponent },
-  { path: 'scheduler', component: SchedulerComponent },
+  { path: 'scheduler', component: SchedulerComponent, data: { mode: 'hourly' } },
+  { path: 'scheduler-workday', component: SchedulerComponent, data: { mode: 'workday' } },
   { path: 'health', component: SystemHealthComponent },
   { path: '**', redirectTo: 'dashboard' }
 ];
