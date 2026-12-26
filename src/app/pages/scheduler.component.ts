@@ -1,5 +1,6 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,6 +23,10 @@ import { ApiService, Run } from '../api.service';
     .jp-modal-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--jp-text, #0f172a); }
     .jp-modal-body { margin: 0 0 18px; font-size: 13.5px; line-height: 1.55; color: var(--jp-text-secondary, #475569); }
     .jp-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .jp-seg-slider { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--jp-bg, rgba(148, 163, 184, 0.14)); border: 1px solid var(--jp-border, #e2e8f0); flex-shrink: 0; }
+    .jp-seg-btn { border: 0; background: transparent; color: var(--jp-text-secondary, #475569); font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; white-space: nowrap; }
+    .jp-seg-btn.active { background: #6366f1; color: #ffffff; box-shadow: 0 1px 4px rgba(99, 102, 241, 0.35); }
+    @media (max-width: 600px) { .jp-seg-slider { width: 100%; } .jp-seg-btn { flex: 1; text-align: center; padding: 7px 10px; } }
   `],
   template: `
   <div class="page">
@@ -35,10 +40,16 @@ import { ApiService, Run } from '../api.service';
         <mat-icon>delete_sweep</mat-icon>
         {{ deletingLogs() ? 'Deleting…' : 'Delete Scheduler Logs' }}
       </button>
-      <span class="muted">Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 1 hour); execution logs show only failed companies and their exact error message.</span>
+      <div class="jp-seg-slider" role="tablist" aria-label="Scheduler type">
+        <button type="button" class="jp-seg-btn" [class.active]="!isWorkday()" (click)="setMode('hourly')" role="tab" [attr.aria-selected]="!isWorkday()">1-Hour Scheduler</button>
+        <button type="button" class="jp-seg-btn" [class.active]="isWorkday()" (click)="setMode('workday')" role="tab" [attr.aria-selected]="isWorkday()">Workday Scheduler</button>
+      </div>
+      <span class="muted">{{ isWorkday()
+        ? 'Workday scheduler execution history and error logs. Displays runs triggered by the Workday scheduler; execution logs show only failed companies and their exact error message.'
+        : 'Discovery runs up to 3 companies concurrently with staggered starts. Automatic discovery follows APP_SCHEDULER_CRON (default every 1 hour); execution logs show only failed companies and their exact error message.' }}</span>
     </mat-card-content></mat-card>
-    <mat-card><mat-card-header><mat-card-title>Execution history</mat-card-title></mat-card-header><mat-card-content class="scroll">
-      <table mat-table [dataSource]="rows()" class="full">
+    <mat-card><mat-card-header><mat-card-title>{{ isWorkday() ? 'Workday execution history' : 'Execution history' }}</mat-card-title></mat-card-header><mat-card-content class="scroll">
+      <table mat-table [dataSource]="filteredRows()" class="full">
         <ng-container matColumnDef="started"><th mat-header-cell *matHeaderCellDef>Started</th><td mat-cell *matCellDef="let r">{{ r.startedAt | date:'short' }}</td></ng-container>
         <ng-container matColumnDef="trigger"><th mat-header-cell *matHeaderCellDef>Trigger</th><td mat-cell *matCellDef="let r">{{ r.triggerType }}</td></ng-container>
         <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Status</th><td mat-cell *matCellDef="let r">{{ r.status }}</td></ng-container>
@@ -50,6 +61,9 @@ import { ApiService, Run } from '../api.service';
         <ng-container matColumnDef="fail"><th mat-header-cell *matHeaderCellDef>Failures</th><td mat-cell *matCellDef="let r">{{ r.failures }}</td></ng-container>
         <tr mat-header-row *matHeaderRowDef="cols"></tr><tr mat-row *matRowDef="let r; columns: cols"></tr>
       </table>
+      @if (!filteredRows().length) {
+        <p class="muted" style="margin-top:12px">{{ isWorkday() ? 'No Workday scheduler runs recorded yet.' : 'No 1-hour scheduler runs recorded yet.' }}</p>
+      }
     </mat-card-content></mat-card>
     <mat-card><mat-card-header><mat-card-title>Execution errors</mat-card-title></mat-card-header><mat-card-content>
       <mat-accordion>
@@ -87,15 +101,25 @@ import { ApiService, Run } from '../api.service';
   </div>`
 })
 export class SchedulerComponent implements OnInit, OnDestroy {
-  private api = inject(ApiService); private bar = inject(MatSnackBar);
+  private api = inject(ApiService); private bar = inject(MatSnackBar); private route = inject(ActivatedRoute);
+  mode = signal<'hourly' | 'workday'>(this.route.snapshot.data['mode'] === 'workday' ? 'workday' : 'hourly');
+  isWorkday = () => this.mode() === 'workday';
+  setMode(next: 'hourly' | 'workday') { this.mode.set(next); }
   rows = signal<Run[]>([]);
+  filteredRows = computed(() => {
+    const workday = this.isWorkday();
+    return this.rows().filter(r => {
+      const isWorkdayRun = (r.triggerType || '').toLowerCase().includes('workday');
+      return workday ? isWorkdayRun : !isWorkdayRun;
+    });
+  });
   stopping = signal(false);
   deletingLogs = signal(false);
   dialogBox = signal<{ kind: 'confirm' | 'success' | 'error'; title: string; message: string } | null>(null);
   cols = ['started', 'trigger', 'status', 'companies', 'found', 'new', 'matched', 'dups', 'fail'];
   private timer?: ReturnType<typeof setInterval>;
   running = () => this.rows().some(r => r.status === 'RUNNING');
-  withLogs = () => this.rows().filter(r => this.errorLog(r.log).length > 0);
+  withLogs = () => this.filteredRows().filter(r => this.errorLog(r.log).length > 0);
   errorLog(raw?: string): string {
     if (!raw) return '';
     return raw.split(/\r?\n/)
